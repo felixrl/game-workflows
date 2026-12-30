@@ -1,0 +1,16 @@
+## Deploy specified artifacts to Steam
+name: Deploy to Steam Development Branch
+
+on:
+  workflow_call:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      ## TODO
+      - uses: actions/download-artifact@v8
+        with:
+          name: godot-archives-artifact
+      - name: Display structure of downloaded files
+        run: ls -R
