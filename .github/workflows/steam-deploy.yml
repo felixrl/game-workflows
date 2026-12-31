@@ -1,16 +1,74 @@
-## Deploy specified artifacts to Steam
+## Deploy one specific folder from the artifact to a Steam depot
+## Using https://github.com/game-ci/steam-deploy/tree/main with VDF authentication
 name: Deploy to Steam Development Branch
 
 on:
   workflow_call:
+    inputs:
+      depot_folders_artifact_name:
+        required: true
+        type: string
+      
+      steam_app_id:
+        required: true
+        type: number
+      ## CANNOT BE STEAM'S DEFAULT BRANCH. Will automatically be set live on this branch!
+      steam_branch:
+        required: true
+        type: string
+      
+      relative_depot_path:
+        required: true
+        type: string
+      depot_id:
+        required: true
+        type: number
+      
+      build_description:
+        required: false
+        type: string
+        default: 'GitHub Actions Deployment'
+
+    secrets:
+      STEAM_USERNAME:
+        required: true
+      STEAM_CONFIG_VDF:
+        required: true
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      ## TODO
-      - uses: actions/download-artifact@v8
+      ## Download a zipped artifact containing folders for various Steam depots
+      ## Automatically unzips such that the current working directory contains the depot folders
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
         with:
-          name: godot-archives-artifact
+          name: ${{ inputs.depot_folders_artifact_name }}
+      
+      ## View downloaded structure in CWD
       - name: Display structure of downloaded files
         run: ls -R
+
+      - name: Upload to Steam
+        uses: game-ci/steam-deploy@v3.3.2
+        with:
+          ## Steam authentication!
+          username: ${{ secrets.STEAM_USERNAME }}        
+          configVdf: ${{ secrets.STEAM_CONFIG_VDF}}
+
+          buildDescription: ${{ inputs.build_description }}
+
+          ## App Info
+          appId: ${{ inputs.steam_app_id }}
+          
+          ## ABSOLUTE ROOT PATH to directory just before all the build-specific folders
+          rootPath: './'
+
+          ## Depot (Handles single one per call)
+          depot1Path: ${{ inputs.relative_depot_path }}
+          depot1Id: ${{ inputs.depot_id }}
+
+          ## Destination branch: Avoid public branches! 
+          ## WARNING: AUTOMATICALLY SETS LIVE ON THIS BRANCH.
+          releaseBranch: ${{ inputs.steam_branch }}

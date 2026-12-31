@@ -17,10 +17,15 @@ on:
       presets_to_export:
         required: true
         type: string
+      
       archives_artifact_name:
         required: false
         type: string
         default: 'godot-archives-artifact'
+      build_folders_artifact_name:
+        required: false
+        type: string
+        default: 'godot-builds-artifact'
 
 jobs:
   export:
@@ -59,5 +64,15 @@ jobs:
           path: '${{ steps.export.outputs.archive_directory }}/'
           archive: true
           
+          retention-days: 1
+          if-no-files-found: error
+      
+      - name: Store exported build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.build_folders_artifact_name }}
+          path: '${{ steps.export.outputs.build_directory }}/'
+          archive: true
+
           retention-days: 1
           if-no-files-found: error
